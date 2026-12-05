@@ -17,14 +17,17 @@ const Base64 = struct {
         };
     }
 
-    pub fn char_at(self: Base64, index: usize) Base64Error!u8 {
+    /// returns the location of the character within the base 64 encoding character pool.
+    /// returns an IndexOutOfRange error should `index` be outsize the pool length.
+    pub fn charAt(self: Base64, index: usize) Base64Error!u8 {
         if (index > self.table.len - 1) {
             return Base64Error.IndexOutOfRange;
         }
         return self.table[index];
     }
 
-    fn char_index(self: Base64, char: u8) Base64Error!u8 {
+    /// returns the index of the given character within the pool of valid base64 encoding characters
+    fn charIndex(self: Base64, char: u8) Base64Error!u8 {
         if (char == '=')
             return 64;
 
@@ -32,7 +35,7 @@ const Base64 = struct {
         var output_index: u8 = 0;
 
         while (i < 64) : (i += 1) {
-            if (try self.char_at(i) == char)
+            if (try self.charAt(i) == char)
                 break;
             output_index += 1;
         }
@@ -40,6 +43,7 @@ const Base64 = struct {
         return output_index;
     }
 
+    // returns the base 64 encoding for a string.
     pub fn encode(self: Base64, allocator: std.mem.Allocator, input: []const u8) ![]u8 {
         if (input.len == 0) {
             return "";
@@ -55,26 +59,26 @@ const Base64 = struct {
             buf[count] = input[i];
             count += 1;
             if (count == 3) {
-                out[iout] = try self.char_at(buf[0] >> 2);
-                out[iout + 1] = try self.char_at(((buf[0] & 0x03) << 4) + (buf[1] >> 4));
-                out[iout + 2] = try self.char_at(((buf[1] & 0x0f) << 2) + (buf[2] >> 6));
-                out[iout + 3] = try self.char_at(buf[2] & 0x3f);
+                out[iout] = try self.charAt(buf[0] >> 2);
+                out[iout + 1] = try self.charAt(((buf[0] & 0x03) << 4) + (buf[1] >> 4));
+                out[iout + 2] = try self.charAt(((buf[1] & 0x0f) << 2) + (buf[2] >> 6));
+                out[iout + 3] = try self.charAt(buf[2] & 0x3f);
                 iout += 4;
                 count = 0;
             }
         }
 
         if (count == 1) {
-            out[iout] = try self.char_at(buf[0] >> 2);
-            out[iout + 1] = try self.char_at((buf[0] & 0x03) << 4);
+            out[iout] = try self.charAt(buf[0] >> 2);
+            out[iout + 1] = try self.charAt((buf[0] & 0x03) << 4);
             out[iout + 2] = '=';
             out[iout + 3] = '=';
         }
 
         if (count == 2) {
-            out[iout] = try self.char_at(buf[0] >> 2);
-            out[iout + 1] = try self.char_at(((buf[0] & 0x03) << 4) + (buf[1] >> 4));
-            out[iout + 2] = try self.char_at((buf[1] & 0x0f) << 2);
+            out[iout] = try self.charAt(buf[0] >> 2);
+            out[iout + 1] = try self.charAt(((buf[0] & 0x03) << 4) + (buf[1] >> 4));
+            out[iout + 2] = try self.charAt((buf[1] & 0x0f) << 2);
             out[iout + 3] = '=';
             iout += 4;
         }
@@ -82,6 +86,7 @@ const Base64 = struct {
         return out;
     }
 
+    /// Decode a base 64 encoded string (slice of bytes)
     fn decode(self: Base64, allocator: std.mem.Allocator, input: []const u8) ![]u8 {
         if (input.len == 0)
             return "";
@@ -94,7 +99,7 @@ const Base64 = struct {
         @memset(output[0..], 0);
 
         for (0..input.len) |i| {
-            tmp_buffer[count] = try self.char_index(input[i]);
+            tmp_buffer[count] = try self.charIndex(input[i]);
             count += 1;
             if (count == 4) {
                 output[output_index] = (tmp_buffer[0] << 2) + (tmp_buffer[1] >> 4);
@@ -113,6 +118,7 @@ const Base64 = struct {
     }
 };
 
+/// compute the length in bytes of the encoded output buffer
 fn encoded_size(input: []const u8) !usize {
     if (input.len < 3) {
         return 4;
@@ -121,6 +127,7 @@ fn encoded_size(input: []const u8) !usize {
     return ngroups * 4;
 }
 
+/// compute the length in byutes of the decoded output buffer
 fn decoded_size(input: []const u8) !usize {
     if (input.len < 4) {
         return 3;
@@ -137,6 +144,8 @@ fn decoded_size(input: []const u8) !usize {
     return multiple_groups;
 }
 
+// MARK: - tests
+
 test "stuct initialization" {
     const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     const lower = "abcdefghijklmnopqrstuvwxyz";
@@ -147,11 +156,11 @@ test "stuct initialization" {
 
 test "char_at" {
     const b64 = Base64.init();
-    try std.testing.expectEqual(65, b64.char_at(0));
-    try std.testing.expectEqual(97, b64.char_at(26));
-    try std.testing.expectEqual(48, b64.char_at(52));
-    try std.testing.expectEqual(Base64Error.IndexOutOfRange, b64.char_at(64));
-    try std.testing.expectEqual(Base64Error.IndexOutOfRange, b64.char_at(128));
+    try std.testing.expectEqual(65, b64.charAt(0));
+    try std.testing.expectEqual(97, b64.charAt(26));
+    try std.testing.expectEqual(48, b64.charAt(52));
+    try std.testing.expectEqual(Base64Error.IndexOutOfRange, b64.charAt(64));
+    try std.testing.expectEqual(Base64Error.IndexOutOfRange, b64.charAt(128));
 }
 
 test "encoded_size" {
