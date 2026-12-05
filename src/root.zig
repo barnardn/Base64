@@ -6,16 +6,7 @@ pub const Base64Error = error{
 };
 
 const Base64 = struct {
-    table: *const [64]u8,
-
-    pub fn init() Base64 {
-        const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
-        const lower = "abcdefghijklmnopqrstuvwxyz";
-        const digits_syms = "0123456789+/";
-        return Base64{
-            .table = upper ++ lower ++ digits_syms,
-        };
-    }
+    table: *const [64]u8 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",
 
     /// returns the location of the character within the base 64 encoding character pool.
     /// returns an IndexOutOfRange error should `index` be outsize the pool length.
@@ -150,12 +141,12 @@ test "stuct initialization" {
     const upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     const lower = "abcdefghijklmnopqrstuvwxyz";
     const digits_syms = "0123456789+/";
-    const b64 = Base64.init();
+    const b64 = Base64{};
     try std.testing.expectEqual(b64.table, upper ++ lower ++ digits_syms);
 }
 
 test "char_at" {
-    const b64 = Base64.init();
+    const b64 = Base64{};
     try std.testing.expectEqual(65, b64.charAt(0));
     try std.testing.expectEqual(97, b64.charAt(26));
     try std.testing.expectEqual(48, b64.charAt(52));
@@ -182,7 +173,7 @@ test "encoding tests" {
     var gpa = std.heap.DebugAllocator(.{}){};
     const allocator = gpa.allocator();
 
-    const b64 = Base64.init();
+    const b64 = Base64{};
     try std.testing.expectEqualStrings("YQ==", try b64.encode(allocator, "a"));
     try std.testing.expectEqualStrings("YWI=", try b64.encode(allocator, "ab"));
     try std.testing.expectEqualStrings("YWJj", try b64.encode(allocator, "abc"));
@@ -193,7 +184,7 @@ test "decoding tests" {
     var gpa = std.heap.DebugAllocator(.{}){};
     const allocator = gpa.allocator();
 
-    const b64 = Base64.init();
+    const b64 = Base64{};
     try std.testing.expectEqualStrings("a", try b64.decode(allocator, "YQ=="));
     try std.testing.expectEqualStrings("ab", try b64.decode(allocator, "YWI="));
     try std.testing.expectEqualStrings("abc", try b64.decode(allocator, "YWJj"));
