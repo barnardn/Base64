@@ -5,12 +5,12 @@ pub const Base64Error = error{
     IndexOutOfRange,
 };
 
-const Base64 = struct {
+pub const Base64 = struct {
     table: *const [64]u8 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/",
 
     /// returns the location of the character within the base 64 encoding character pool.
     /// returns an IndexOutOfRange error should `index` be outsize the pool length.
-    pub fn charAt(self: Base64, index: usize) Base64Error!u8 {
+    fn charAt(self: Base64, index: usize) Base64Error!u8 {
         if (index > self.table.len - 1) {
             return Base64Error.IndexOutOfRange;
         }
@@ -78,7 +78,7 @@ const Base64 = struct {
     }
 
     /// Decode a base 64 encoded string (slice of bytes)
-    fn decode(self: Base64, allocator: std.mem.Allocator, input: []const u8) ![]u8 {
+    pub fn decode(self: Base64, allocator: std.mem.Allocator, input: []const u8) ![]u8 {
         if (input.len == 0)
             return "";
 
