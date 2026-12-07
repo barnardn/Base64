@@ -13,11 +13,11 @@ pub const AppError = error{
 };
 
 fn printHelp(writer: *std.Io.Writer) !void {
-    try writer.print("b64: Base64 Encode/Decode an input stream.\n", .{});
-    try writer.print("Usage:\n", .{});
-    try writer.print("b64 -[e|d] where:\n", .{});
-    try writer.print("-e : Encodes the input stream and write to stdout\n", .{});
-    try writer.print("-d : Deccodes the input stream and write to stdout\n", .{});
+    try writer.print("OVERVIEW: a command line filter to Base 64 encode/decode an input stream.\n\n", .{});
+    try writer.print("Usage: b64 [-e | -d]\n\n", .{});
+    try writer.print("OPTIONS:\n", .{});
+    try writer.print("\t-e : Encode the input stream, writing to stdout\n", .{});
+    try writer.print("\t-d : Deccode the input stream, writing to stdout\n", .{});
     try writer.flush();
 }
 
