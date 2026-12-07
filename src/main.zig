@@ -32,15 +32,12 @@ fn mode(flag: [:0]const u8) !Mode {
 }
 
 pub fn main(init: std.process.Init) !void {
-    var gpa = std.heap.DebugAllocator(.{}){};
-    defer _ = gpa.deinit();
-
-    const allocator = gpa.allocator();
+    const allocator = init.arena.allocator();
 
     var err_buf: [1024]u8 = undefined;
     var stderr = std.Io.File.stderr().writer(init.io, &err_buf);
 
-    const args = try init.minimal.args.toSlice(init.arena.allocator());
+    const args = try init.minimal.args.toSlice(allocator);
     if (args.len != 3) {
         try printHelp(&stderr.interface);
         std.process.exit(1);
