@@ -13,15 +13,15 @@ pub const AppError = error{
 };
 
 fn printHelp(writer: *std.Io.Writer) !void {
-    try writer.print("b64: Base64 Encode/Decode a file.\n", .{});
+    try writer.print("b64: Base64 Encode/Decode an input stream.\n", .{});
     try writer.print("Usage:\n", .{});
-    try writer.print("b64 -[e|d] <file> where:\n", .{});
-    try writer.print("-e <file> : Encodes the input <file> and write to stdout\n", .{});
-    try writer.print("-d <file> : Deccodes the input <file> and write to stdout\n", .{});
+    try writer.print("b64 -[e|d] where:\n", .{});
+    try writer.print("-e : Encodes the input stream and write to stdout\n", .{});
+    try writer.print("-d : Deccodes the input stream and write to stdout\n", .{});
     try writer.flush();
 }
 
-fn mode(flag: [:0]const u8) !Mode {
+fn appMode(flag: [:0]const u8) !Mode {
     if (std.mem.eql(u8, flag, "-e")) {
         return .ENCODE;
     }
@@ -31,28 +31,41 @@ fn mode(flag: [:0]const u8) !Mode {
     return AppError.InvalidFlag;
 }
 
+fn readInputStream(a: std.mem.Allocator, io: std.Io) ![]u8 {
+    var buf: [4096]u8 = undefined;
+    var stdin = std.Io.File.stdin().readerStreaming(io, &buf);
+    const all = try stdin.interface.allocRemaining(a, .unlimited);
+    return all;
+}
+
 pub fn main(init: std.process.Init) !void {
     const allocator = init.arena.allocator();
-
     var err_buf: [1024]u8 = undefined;
     var stderr = std.Io.File.stderr().writer(init.io, &err_buf);
 
     const args = try init.minimal.args.toSlice(allocator);
-    if (args.len != 3) {
+    if (args.len != 2) {
         try printHelp(&stderr.interface);
         std.process.exit(1);
     }
 
+    const mode = appMode(args[1]) catch {
+        try stderr.interface.print("Invalid argument: '{s}'\n", .{args[1]});
+        try printHelp(&stderr.interface);
+        std.process.exit(1);
+    };
+
+    const input = try readInputStream(allocator, init.io);
+
     const b64 = base64.Base64{};
-    var result: []u8 = undefined;
-    switch (try mode(args[1])) {
-        .ENCODE => {
-            result = try b64.encode(allocator, "now is the winter of our discontent");
-        },
-        .DECODE => {
-            result = try b64.decode(allocator, "bm93IGlzIHRoZSB3aW50ZXIgb2Ygb3VyIGRpc2NvbnRlbnQ=");
-        },
-    }
-    std.debug.print("{s}\n", .{result});
-    allocator.free(result);
+
+    const result = switch (mode) {
+        .ENCODE => try b64.encode(allocator, input),
+        .DECODE => try b64.decode(allocator, input),
+    };
+
+    var out_buf: [1024]u8 = undefined;
+    var stdout = std.Io.File.stdout().writer(init.io, &out_buf);
+    try stdout.interface.print("{s}", .{result});
+    try stdout.flush();
 }
