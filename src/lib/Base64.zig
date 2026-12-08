@@ -170,23 +170,35 @@ test "decoded_size" {
 }
 
 test "encoding tests" {
-    var gpa = std.heap.DebugAllocator(.{}){};
-    const allocator = gpa.allocator();
-
+    const allocator = std.testing.allocator;
     const b64 = Base64{};
-    try std.testing.expectEqualStrings("YQ==", try b64.encode(allocator, "a"));
-    try std.testing.expectEqualStrings("YWI=", try b64.encode(allocator, "ab"));
-    try std.testing.expectEqualStrings("YWJj", try b64.encode(allocator, "abc"));
-    try std.testing.expectEqualStrings("YWJiYSBjYWRhYmJh", try b64.encode(allocator, "abba cadabba"));
+    const test_inputs = [_]struct { []const u8, []const u8 }{
+        .{ "a", "YQ==" },
+        .{ "ab", "YWI=" },
+        .{ "abc", "YWJj" },
+        .{ "abba cadabba", "YWJiYSBjYWRhYmJh" },
+    };
+
+    for (test_inputs) |ti| {
+        const actual = try b64.encode(allocator, ti.@"0");
+        try std.testing.expectEqualStrings(ti.@"1", actual);
+        allocator.free(actual);
+    }
 }
 
 test "decoding tests" {
-    var gpa = std.heap.DebugAllocator(.{}){};
-    const allocator = gpa.allocator();
-
+    const allocator = std.testing.allocator;
     const b64 = Base64{};
-    try std.testing.expectEqualStrings("a", try b64.decode(allocator, "YQ=="));
-    try std.testing.expectEqualStrings("ab", try b64.decode(allocator, "YWI="));
-    try std.testing.expectEqualStrings("abc", try b64.decode(allocator, "YWJj"));
-    try std.testing.expectEqualStrings("abba cadabba", try b64.decode(allocator, "YWJiYSBjYWRhYmJh"));
+    const test_inputs = [_]struct { []const u8, []const u8 }{
+        .{ "YQ==", "a" },
+        .{ "YWI=", "ab" },
+        .{ "YWJj", "abc" },
+        .{ "YWJiYSBjYWRhYmJh", "abba cadabba" },
+    };
+
+    for (test_inputs) |ti| {
+        const actual = try b64.decode(allocator, ti.@"0");
+        try std.testing.expectEqualStrings(ti.@"1", actual);
+        allocator.free(actual);
+    }
 }
