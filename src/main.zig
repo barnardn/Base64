@@ -32,8 +32,8 @@ fn readInputStream(a: std.mem.Allocator, io: std.Io) ![]u8 {
 
 pub fn main(init: std.process.Init) !void {
     const allocator = init.arena.allocator();
-    const err_buf: []u8 = undefined;
-    var stderr = std.Io.File.stderr().writer(init.io, err_buf);
+    var err_buf: [1024]u8 = undefined;
+    var stderr = std.Io.File.stderr().writer(init.io, &err_buf);
 
     var arg_parser = try argparse.ArgumentParser.init(allocator, .{
         .name = "b64",

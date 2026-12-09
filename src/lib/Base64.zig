@@ -18,19 +18,22 @@ pub const Base64 = struct {
     }
 
     /// returns the index of the given character within the pool of valid base64 encoding characters
-    fn charIndex(self: Base64, char: u8) Base64Error!u8 {
+    fn charIndex(self: Base64, char: u8) Base64Error!?u8 {
         if (char == '=')
             return 64;
 
         var i: u8 = 0;
-        var output_index: u8 = 0;
+        var output_index: u8 = 255;
 
         while (i < 64) : (i += 1) {
-            if (try self.charAt(i) == char)
+            if (try self.charAt(i) == char) {
+                output_index = i;
                 break;
-            output_index += 1;
+            }
         }
-
+        if (output_index == 255) {
+            return null;
+        }
         return output_index;
     }
 
@@ -90,7 +93,11 @@ pub const Base64 = struct {
         @memset(output[0..], 0);
 
         for (0..input.len) |i| {
-            tmp_buffer[count] = try self.charIndex(input[i]);
+            if (try self.charIndex(input[i])) |index| {
+                tmp_buffer[count] = index;
+            } else {
+                return Base64Error.IndexOutOfRange;
+            }
             count += 1;
             if (count == 4) {
                 output[output_index] = (tmp_buffer[0] << 2) + (tmp_buffer[1] >> 4);
@@ -152,6 +159,15 @@ test "charAt" {
     try std.testing.expectEqual(48, b64.charAt(52));
     try std.testing.expectEqual(Base64Error.IndexOutOfRange, b64.charAt(64));
     try std.testing.expectEqual(Base64Error.IndexOutOfRange, b64.charAt(128));
+}
+
+test "charIndex" {
+    const b64 = Base64{};
+    try std.testing.expectEqual(0, (try b64.charIndex('A')).?);
+    try std.testing.expectEqual(25, (try b64.charIndex('Z')).?);
+    try std.testing.expectEqual(26, (try b64.charIndex('a')).?);
+    try std.testing.expectEqual(63, (try b64.charIndex('/')).?);
+    try std.testing.expectEqual(null, try b64.charIndex('-'));
 }
 
 test "encodedSize" {
