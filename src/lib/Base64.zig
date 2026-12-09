@@ -40,7 +40,7 @@ pub const Base64 = struct {
             return "";
         }
 
-        const n_out = try encoded_size(input);
+        const n_out = try encodedSize(input);
         var out = try allocator.alloc(u8, n_out);
         var buf = [3]u8{ 0, 0, 0 };
         var count: u8 = 0;
@@ -82,7 +82,7 @@ pub const Base64 = struct {
         if (input.len == 0)
             return "";
 
-        const n_output = try decoded_size(input);
+        const n_output = try decodedSize(input);
         var tmp_buffer = [4]u8{ 0, 0, 0, 0 };
         var count: u8 = 0;
         var output_index: u64 = 0;
@@ -110,7 +110,7 @@ pub const Base64 = struct {
 };
 
 /// compute the length in bytes of the encoded output buffer
-fn encoded_size(input: []const u8) !usize {
+fn encodedSize(input: []const u8) !usize {
     if (input.len < 3) {
         return 4;
     }
@@ -119,7 +119,7 @@ fn encoded_size(input: []const u8) !usize {
 }
 
 /// compute the length in byutes of the decoded output buffer
-fn decoded_size(input: []const u8) !usize {
+fn decodedSize(input: []const u8) !usize {
     if (input.len < 4) {
         return 3;
     }
@@ -145,7 +145,7 @@ test "stuct initialization" {
     try std.testing.expectEqual(b64.table, upper ++ lower ++ digits_syms);
 }
 
-test "char_at" {
+test "charAt" {
     const b64 = Base64{};
     try std.testing.expectEqual(65, b64.charAt(0));
     try std.testing.expectEqual(97, b64.charAt(26));
@@ -154,19 +154,19 @@ test "char_at" {
     try std.testing.expectEqual(Base64Error.IndexOutOfRange, b64.charAt(128));
 }
 
-test "encoded_size" {
-    try std.testing.expectEqual(4, encoded_size(""));
-    try std.testing.expectEqual(4, encoded_size("1"));
-    try std.testing.expectEqual(4, encoded_size("12"));
-    try std.testing.expectEqual(4, encoded_size("123"));
-    try std.testing.expectEqual(12, encoded_size("123456789"));
-    try std.testing.expectEqual(16, encoded_size("123456789AB"));
+test "encodedSize" {
+    try std.testing.expectEqual(4, encodedSize(""));
+    try std.testing.expectEqual(4, encodedSize("1"));
+    try std.testing.expectEqual(4, encodedSize("12"));
+    try std.testing.expectEqual(4, encodedSize("123"));
+    try std.testing.expectEqual(12, encodedSize("123456789"));
+    try std.testing.expectEqual(16, encodedSize("123456789AB"));
 }
 
-test "decoded_size" {
-    try std.testing.expectEqual(1, decoded_size("YQ=="));
-    try std.testing.expectEqual(2, decoded_size("YWI="));
-    try std.testing.expectEqual(6, decoded_size("YWJmc2Rm"));
+test "decodedSize" {
+    try std.testing.expectEqual(1, decodedSize("YQ=="));
+    try std.testing.expectEqual(2, decodedSize("YWI="));
+    try std.testing.expectEqual(6, decodedSize("YWJmc2Rm"));
 }
 
 test "encoding tests" {
