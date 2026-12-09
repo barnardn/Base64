@@ -51,6 +51,11 @@ pub fn build(b: *std.Build) void {
                 .{ .name = "lib", .module = mod },
             },
         }),
+        .version = .{
+            .major = 0,
+            .minor = 5,
+            .patch = 0,
+        },
     });
 
     // This declares intent for the executable to be installed into the
