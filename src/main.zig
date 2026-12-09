@@ -1,3 +1,4 @@
+const argparse = @import("args");
 const std = @import("std");
 const lib = @import("lib");
 const base64 = lib.base64;
@@ -12,20 +13,11 @@ pub const AppError = error{
     FileNotFound,
 };
 
-fn printHelp(writer: *std.Io.Writer) !void {
-    try writer.print("OVERVIEW: a command line filter to Base 64 encode/decode an input stream.\n\n", .{});
-    try writer.print("Usage: b64 [-e | -d]\n\n", .{});
-    try writer.print("OPTIONS:\n", .{});
-    try writer.print("\t-e : Encode the input stream, writing to stdout\n", .{});
-    try writer.print("\t-d : Deccode the input stream, writing to stdout\n", .{});
-    try writer.flush();
-}
-
-fn appMode(flag: [:0]const u8) !Mode {
-    if (std.mem.eql(u8, flag, "-e")) {
+fn appMode(parsed_args: *argparse.ParseResult) !Mode {
+    if (parsed_args.*.getBool("encode") orelse false) {
         return .ENCODE;
     }
-    if (std.mem.eql(u8, flag, "-d")) {
+    if (parsed_args.*.getBool("decode") orelse false) {
         return .DECODE;
     }
     return AppError.InvalidFlag;
@@ -40,18 +32,31 @@ fn readInputStream(a: std.mem.Allocator, io: std.Io) ![]u8 {
 
 pub fn main(init: std.process.Init) !void {
     const allocator = init.arena.allocator();
-    var err_buf: [1024]u8 = undefined;
-    var stderr = std.Io.File.stderr().writer(init.io, &err_buf);
+    const err_buf: []u8 = undefined;
+    var stderr = std.Io.File.stderr().writer(init.io, err_buf);
 
-    const args = try init.minimal.args.toSlice(allocator);
-    if (args.len != 2) {
-        try printHelp(&stderr.interface);
-        std.process.exit(1);
-    }
+    var arg_parser = try argparse.ArgumentParser.init(allocator, .{
+        .name = "b64",
+        .version = "0.5.0",
+        .description = "Command line filter to Base 64 encode or decode.",
+    });
+    defer arg_parser.deinit();
 
-    const mode = appMode(args[1]) catch {
-        try stderr.interface.print("Invalid argument: '{s}'\n", .{args[1]});
-        try printHelp(&stderr.interface);
+    try arg_parser.addFlag("encode", .{
+        .short = 'e',
+        .help = "Encode the stream, writing to stdout",
+    });
+
+    try arg_parser.addFlag("decode", .{
+        .short = 'd',
+        .help = "Decode the ba64 encoded stream, writing to stdout",
+    });
+
+    var parsed_args = try arg_parser.parseProcess(init);
+    defer parsed_args.deinit();
+
+    const mode = appMode(&parsed_args) catch {
+        try arg_parser.printHelp();
         std.process.exit(1);
     };
 
@@ -60,8 +65,16 @@ pub fn main(init: std.process.Init) !void {
     const b64 = base64.Base64{};
 
     const result = switch (mode) {
-        .ENCODE => try b64.encode(allocator, input),
-        .DECODE => try b64.decode(allocator, input),
+        .ENCODE => b64.encode(allocator, input) catch {
+            try stderr.interface.print("Unable to encode stream!\n", .{});
+            try stderr.flush();
+            std.process.exit(1);
+        },
+        .DECODE => b64.decode(allocator, input) catch {
+            try stderr.interface.print("Unable to decode stream!\n", .{});
+            try stderr.flush();
+            std.process.exit(1);
+        },
     };
 
     var out_buf: [1024]u8 = undefined;

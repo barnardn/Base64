@@ -41,6 +41,12 @@ pub fn build(b: *std.Build) void {
         .target = target,
     });
 
+    // external dependencies
+    const args_zip = b.dependency("args", .{
+        .target = target,
+        .optimize = optimize,
+    });
+
     const exe = b.addExecutable(.{
         .name = "b64",
         .root_module = b.createModule(.{
@@ -57,6 +63,9 @@ pub fn build(b: *std.Build) void {
             .patch = 0,
         },
     });
+
+    // add additional dependencies
+    exe.root_module.addImport("args", args_zip.module("args"));
 
     // This declares intent for the executable to be installed into the
     // install prefix when running `zig build` (i.e. when executing the default
